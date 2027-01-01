@@ -58,4 +58,6 @@ With Node.js 22 or later, run `node --test controller.test.mjs` from the reposit
 
 ## License
 
-No open-source license has been granted. This repository is public for inspection. Please ask the author for permission before reusing or distributing the code beyond the rights provided by GitHub's terms or applicable law.
+The web client, documentation and tests in this repository are available under the [MIT License](LICENSE). Third-party software, including Resolume Arena, retains its own licensing terms.
+
+Веб-пульт, документация и тесты в этом репозитории доступны по [лицензии MIT](LICENSE). На сторонние программы и компоненты действуют их собственные лицензии.
