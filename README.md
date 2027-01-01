@@ -2,7 +2,22 @@
 
 A tablet-friendly controller for Resolume Arena. Inspect a clip without starting it, launch a cue, and adjust layer levels and transition times from a browser. The interface is in Russian.
 
-**Status** · Early web version. The offline demo runs in one HTML file. The live connection still needs testing with Arena and Safari on iPad. This independent project is unaffiliated with Resolume.
+## [Скачать для Windows x64 · ZIP, 75 МБ](https://github.com/bomba186/BOMBA-Arena-Control/releases/download/windows-v0.1.0-beta.1/BOMBA-Arena-Control-Live-Windows-x64.zip)
+
+**Arena Control Live · 0.1.0 beta 1** — готовый установщик с входом по паролю, HTTPS и видео через NDI. Распакуйте ZIP и прочитайте `README-RU.txt` перед запуском `Arena-Control-Live-Password-Setup.exe`.
+
+> [!WARNING]
+> Установщик меняет адрес веб-сервера Arena на `127.0.0.1`. Другие пульты с прямым сетевым подключением к Arena потеряют доступ. Установщик не подписан. Сначала проверьте его на тестовой системе вне показа.
+
+[Download Windows x64 beta](https://github.com/bomba186/BOMBA-Arena-Control/releases/download/windows-v0.1.0-beta.1/BOMBA-Arena-Control-Live-Windows-x64.zip) · [Release notes, setup and SHA-256](https://github.com/bomba186/BOMBA-Arena-Control/releases/tag/windows-v0.1.0-beta.1)
+
+The Windows installer includes a separate password-protected panel. It changes Arena's web server to loopback only, disconnecting direct LAN clients. The installer is unsigned and has not been tested end to end on Windows. The source archives below the ZIP on GitHub are for the standalone web client.
+
+**Веб-версия без пароля** описана ниже. Для неё установка EXE не нужна. Не применяйте настройки прямого сетевого доступа из инструкции ниже к защищённой версии.
+
+---
+
+**Web client status** · Early web version. The offline demo runs in one HTML file. The live connection still needs testing with Arena and Safari on iPad. This independent project is unaffiliated with Resolume.
 
 [Инструкция на русском](#первый-запуск) · [Resolume Webserver](https://resolume.com/support/en/restapi) · [REST API](https://resolume.com/docs/restapi/)
 
@@ -14,7 +29,7 @@ Download [index.html](https://raw.githubusercontent.com/bomba186/BOMBA-Arena-Con
 2. Press **▶** on **Лес** to switch the demo output. Press **■** on the layer to stop its clip.
 3. Adjust **Переход** under the layer controls. The demo shows the value without simulating Arena's video transitions.
 
-## Connect to Arena
+## Connect to Arena with the standalone web client
 
 Use an isolated, trusted show network. This page does not authenticate operators. Keep the server off the public internet.
 
@@ -37,7 +52,7 @@ To disconnect, choose **Демо**. To remove the controller, delete only the ad
 | Изменить «Переход» | Установить длительность, если Arena предоставляет параметр для записи |
 | Нажать «Стоп-кадр» | Приостановить обновление картинки на пульте. Воспроизведение в Arena продолжится |
 
-**Подключение с iPad**
+**Подключение с iPad для отдельной веб-версии без пароля**
 
 1. На компьютере откройте в Arena **Preferences → Webserver**. Найдите **Root Directory**, создайте в этой папке подпапку `bomba` и скопируйте туда только `index.html`. Существующие файлы оставьте на месте.
 2. Включите веб-сервер в изолированной сети. Убедитесь, что он доступен с планшета. Не открывайте порт в интернет. У пульта нет собственной авторизации.
@@ -50,7 +65,7 @@ To disconnect, choose **Демо**. To remove the controller, delete only the ad
 - The monitor uses periodic snapshots when available. The selected clip shows a thumbnail. Neither is a frame-accurate video feed.
 - The controller reads the composition via REST and subscribes to parameter updates via WebSocket. A failed composition refresh blocks commands and clears queued writes. Confirm the live output in Arena after reconnecting.
 - Check touch targets, scrolling, fader release and cancellation in both tablet orientations. Verify transition units, clip launch and stop, and monitor availability on your Arena version.
-- This repository contains the standalone web client only. It does not include the Windows installer, a video bridge or NDI components.
+- The source tree contains the standalone web client. The Windows installer with the video bridge is a separate [release asset](https://github.com/bomba186/BOMBA-Arena-Control/releases/tag/windows-v0.1.0-beta.1).
 
 ## Automated checks
 
