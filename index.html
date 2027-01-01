@@ -1,0 +1,1570 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>BOMBA Arena Control</title>
+<style>
+  :root{color-scheme:dark;--base:#101211;--panel:#181b19;--raised:#202421;--line:#343935;--text:#edf0e9;--muted:#a6afa7;--dim:#818c82;--accent:#f3be6c;--green:#80e1ad;--red:#ff9990;--radius:12px}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--base);color:var(--text);font:14px/1.45 "Segoe UI",system-ui,sans-serif}
+  button,input,select,textarea{font:inherit;color:inherit}
+  button,select,input:not([type=range]):not([type=checkbox]),textarea{border:1px solid var(--line);border-radius:7px;background:#1f2420}
+  button,select{min-height:36px;padding:6px 11px}
+  button{cursor:pointer;white-space:nowrap}
+  button:hover:not(:disabled),select:hover{border-color:var(--dim);background:#292f29}
+  button:disabled,input:disabled,select:disabled{opacity:.45;cursor:default}
+  button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#251b0c;font-weight:750}
+  button.primary:hover:not(:disabled){background:#ffd293;border-color:#ffd293}
+  button[aria-pressed=true]:not(.primary){background:#333020;color:#ffcf80;border-color:#8e713f}
+  input[type=range]{width:100%;margin:0;accent-color:var(--accent);cursor:pointer}
+  input[type=checkbox]{width:17px;height:17px;accent-color:var(--accent)}
+  input[type=search],input[type=text],input[type=url],input[type=number],textarea{padding:7px 9px;width:100%;min-width:0}
+  select{max-width:100%;text-overflow:ellipsis}
+  h1,h2,h3,p{margin:0}
+  [hidden]{display:none!important}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:14px 26px;border-bottom:1px solid var(--line);min-height:72px;background:#161916}
+  .brand,.top-actions,.status,.title-row,.switches,.actions,.monitor-tools{display:flex;align-items:center;gap:9px}
+  .brand{gap:12px;min-width:0}
+  .mark{display:grid;place-items:center;flex:none;width:38px;height:38px;border-radius:10px;background:var(--accent);color:#2c200e}
+  .mark svg{width:26px;height:26px}
+  h1{font-size:20px;line-height:1.1;letter-spacing:-.03em}
+  .brand small{display:block;color:var(--muted);margin-top:4px;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .top-actions{justify-content:flex-end;flex-wrap:wrap}
+  .status{color:var(--muted);font-size:12px;font-weight:700;white-space:nowrap}
+  .status::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--dim)}
+  .status[data-state=live]::before{background:var(--green);box-shadow:0 0 10px #80e1ad55}
+  .status[data-state=demo]::before,.status[data-state=working]::before{background:var(--accent)}
+  .status[data-state=error]::before{background:var(--red)}
+  .workspace{max-width:1800px;margin:auto;padding:20px 24px 28px;display:grid;grid-template-columns:minmax(0,1fr) minmax(316px,350px);gap:16px;align-items:start}
+  .workspace-main{display:grid;gap:16px;min-width:0}
+  .panel,.monitor{min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+  .monitor-pair{display:grid;grid-template-columns:minmax(0,1.52fr) minmax(0,1fr);gap:12px}
+  .panel-head,.monitor-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 14px;min-height:53px}
+  h2{font-size:15px;font-weight:720;letter-spacing:.005em}
+  h3{font-size:18px;line-height:1.25;overflow-wrap:anywhere}
+  .monitor-tools{min-width:0;justify-content:flex-end}
+  .monitor-tools select{font-size:12px;min-height:30px;padding:3px 7px;max-width:164px}
+  .monitor-tools button{min-height:30px;padding:3px 7px;font-size:12px}
+  .frame{height:clamp(150px,17vw,260px);background:#0b0e0c;position:relative;display:grid;place-items:center;overflow:hidden}
+  .frame img{display:block;position:absolute;width:100%;height:100%;object-fit:contain;inset:0}
+  .frame p{color:var(--dim);padding:16px;text-align:center;max-width:34ch;font-size:13px}
+  .monitor-foot{min-height:37px;display:flex;align-items:center;gap:8px;padding:7px 13px;color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden}
+  .monitor-foot span:last-child{overflow:hidden;text-overflow:ellipsis}
+  .signal{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--green);flex:none}
+  .signal.still{background:var(--accent)}
+  .deck{font-size:12px;min-height:32px;max-width:190px}
+  .matrix-scroll{overflow:auto;max-height:65vh;overscroll-behavior:contain}
+  .matrix{display:grid;width:max-content;min-width:100%;align-items:stretch}
+  .matrix-label,.column-head,.layer-head,.tile{min-width:0;border-bottom:1px solid #2d332f;border-right:1px solid #2d332f}
+  .matrix-label,.column-head{position:sticky;top:0;z-index:2;background:#202520;min-height:35px}
+  .matrix-label,.layer-head{position:sticky;left:0;z-index:1}
+  .matrix-label{z-index:3;display:flex;align-items:center;padding:0 10px;color:var(--muted);font-size:11px;font-weight:700}
+  .column-head{display:flex;align-items:center;gap:7px;padding:4px 7px;color:var(--muted);font-size:12px}
+  .column-head button{min-height:24px;padding:1px 5px;font-size:11px;margin-left:auto}
+  .column-head .col-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .column-head.active{color:var(--green)}
+  .layer-head{background:#1d221e;padding:8px 9px;min-height:91px}
+  .layer-head.selected{background:#29291d}
+  .layer-name{border:0!important;background:none!important;text-align:left;width:100%;display:flex;gap:6px;min-height:23px;padding:1px 0 3px;font-size:12px;font-weight:720}
+  .layer-name span:last-child{overflow:hidden;text-overflow:ellipsis}
+  .ordinal{font:11px/1.6 ui-monospace,Consolas,monospace;color:var(--dim)}
+  .layer-controls{display:flex;align-items:center;gap:5px;margin:2px 0 5px}
+  .layer-controls button{min-height:24px;min-width:25px;padding:0 4px;font-size:11px}
+  .layer-controls output{margin-left:auto;color:var(--muted);font:11px ui-monospace,Consolas,monospace}
+  .tile{height:91px;padding:5px;background:#171c18;position:relative;overflow:hidden}
+  .tile.empty{background:#151916}
+  .tile-main{width:100%;height:100%;display:grid;grid-template-rows:minmax(0,1fr) auto;overflow:hidden;text-align:left;padding:0;border-color:#3a443b;background:#242a24;position:relative}
+  .tile.empty .tile-main{border-color:transparent;background:transparent;color:var(--dim);place-content:center}
+  .tile-main img{width:100%;height:100%;min-height:0;display:block;object-fit:cover;background:#151b16}
+  .tile-label{display:block;padding:3px 5px;font-size:11px;overflow:hidden;text-overflow:ellipsis}
+  .tile.selected .tile-main{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+  .tile.on-air .tile-main{border-color:var(--green)}
+  .tile.on-air .tile-label{color:var(--green)}
+  .tile-play{position:absolute;right:9px;top:9px;min-height:25px;width:27px;padding:0!important;background:#101813db!important;border-color:#b3bdb3!important;color:#fafafa;font-size:11px}
+  .tile.on-air .tile-play{color:var(--green);border-color:var(--green)!important}
+  .tile-play.play-pending{opacity:.55}
+  .inspector{position:sticky;top:12px;max-height:calc(100dvh - 26px);display:flex;flex-direction:column}
+  .inspector .panel-head{border-bottom:1px solid var(--line)}
+  .switches{gap:4px}
+  .switches button{min-height:30px;font-size:12px;padding:3px 7px}
+  .inspect-info{padding:13px 14px 12px;border-bottom:1px solid var(--line)}
+  .inspect-info p{color:var(--muted);font-size:12px;margin:4px 0 10px}
+  .inspect-info .actions{gap:6px;flex-wrap:wrap}
+  .inspect-info .actions button{min-height:33px;font-size:12px}
+  .inspect-body{padding:10px 13px 14px;overflow:auto;overscroll-behavior:contain;min-height:120px}
+  .inspect-body>input{margin-bottom:7px}
+  .param-group{border-bottom:1px solid #343935}
+  .param-group summary{cursor:pointer;padding:9px 2px;color:#d9e1d8;font-weight:700}
+  .param-row{padding:6px 1px;display:grid;grid-template-columns:minmax(74px,.8fr) minmax(0,1.2fr) 25px;align-items:center;gap:5px;min-height:37px}
+  .param-row>:first-child{overflow-wrap:anywhere;font-size:12px;color:var(--muted)}
+  .param-row .control{display:flex;gap:5px;align-items:center;min-width:0}
+  .param-row .control>*{min-width:0}
+  .param-row input[type=number]{flex:0 0 54px;width:54px;padding:4px 2px;font:11px ui-monospace,Consolas,monospace}
+  .param-row input[type=range]{flex:1}
+  .param-row select,.param-row .control>button{width:100%;min-height:29px;font-size:12px;padding:3px 5px}
+  .param-row input[type=color]{height:28px;width:29px;padding:2px;flex:none}
+  .param-row input[type=text],.param-row textarea{font-size:12px;padding:5px}
+  .param-row textarea{resize:vertical;min-height:52px}
+  .param-row .reset{min-height:25px;padding:0;border-color:transparent;background:transparent;color:var(--muted);font-size:15px}
+  .empty-note{color:var(--muted);padding:16px 3px}
+  .matrix-empty{padding:24px;color:var(--muted)}
+  .message{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);z-index:10;max-width:calc(100% - 24px);background:#2a312a;border:1px solid #626c60;color:var(--text);padding:10px 14px;border-radius:9px;box-shadow:0 8px 32px #0008}
+  .message[data-error=true]{border-color:#a5655c}
+  dialog{width:min(440px,calc(100% - 28px));background:var(--panel);color:var(--text);border:1px solid #485249;border-radius:var(--radius);padding:18px;box-shadow:0 20px 70px #000b}
+  dialog::backdrop{background:#0009}
+  dialog form{display:grid;gap:13px}
+  dialog label{display:grid;gap:5px}
+  dialog p{color:var(--muted);font-size:13px}
+  dialog .actions{justify-content:flex-end}
+  @media(max-width:1050px){.workspace{padding:14px;grid-template-columns:minmax(0,1fr) 306px;gap:12px}.top{padding:11px 15px}.monitor-head{padding:8px}.monitor-tools select{max-width:104px}}
+  @media(max-width:790px){.workspace{grid-template-columns:minmax(0,1fr)}.inspector{position:static;max-height:none}.inspect-body{overflow:visible}.matrix-scroll{max-height:55vh}.monitor-tools select{max-width:140px}.frame{height:clamp(125px,25vw,220px)}}
+  @media(max-width:460px){.top{gap:8px;padding:10px}.top-actions{gap:5px}.top-actions button{min-height:30px;font-size:11px;padding:4px 6px}.status{font-size:11px}.workspace{padding:9px}.monitor-pair{gap:7px}.monitor-head{flex-wrap:wrap;min-height:67px;align-content:center;gap:4px}.monitor-tools select{max-width:105px}.monitor-tools button{font-size:11px}.monitor-foot{padding:6px;font-size:11px}.brand{gap:7px}h1{font-size:16px}.mark{width:30px;height:30px}.mark svg{width:21px;height:21px}.panel-head{padding:8px 9px}.deck{max-width:126px}}
+  @media(pointer:coarse){.tile-play{width:37px;min-height:34px}.layer-controls button{min-height:30px;min-width:30px}.layer-head input[type=range]{height:20px}}
+
+  .layer-transition {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 64px;
+    align-items: center;
+    gap: 6px;
+    min-height: 36px;
+    margin: 0 0 2px;
+  }
+  .layer-transition-slider { position: relative; min-width: 0; }
+  .layer-transition-slider > span {
+    position: absolute;
+    pointer-events: none;
+    top: 0;
+    left: 0;
+    font-size: 11px;
+    font-weight: 650;
+    color: var(--muted);
+  }
+  .layer-transition .layer-transition-range {
+    display: block;
+    width: 100%;
+    height: 36px;
+    padding-top: 12px;
+    margin: 0;
+  }
+  .layer-transition-time { position: relative; min-width: 0; }
+  .layer-transition-time > span {
+    position: absolute;
+    right: 7px;
+    top: 50%;
+    transform: translateY(-50%);
+    pointer-events: none;
+    color: var(--muted);
+    font-size: 12px;
+  }
+  .layer-transition-time .layer-transition-value {
+    width: 100%;
+    min-height: 32px;
+    padding: 3px 19px 3px 5px;
+    font-size: 16px;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+    appearance: textfield;
+    -moz-appearance: textfield;
+  }
+  .layer-transition-value::-webkit-inner-spin-button,
+  .layer-transition-value::-webkit-outer-spin-button { margin: 0; -webkit-appearance: none; }
+
+  :root { --layer-width: 184px; --pad-size: 154px; }
+  .tile { height: auto; min-height: var(--pad-size); }
+  .tile-main { position: absolute; inset: 5px; width: auto; height: auto; }
+  .tile-play { width: 44px; min-height: 44px; }
+  .tile.selected .tile-main { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .tile.on-air .tile-label::before { content: "● "; }
+  .layer-head input[type=range] { touch-action: pan-y; }
+  @media (pointer:coarse) {
+    :root { --layer-width: 206px; --pad-size: 194px; }
+    .layer-controls button, .column-head button, .layer-name, .top-actions button { min-width: 44px; min-height: 44px; }
+    .layer-head input[type=range], .layer-transition-time .layer-transition-value { min-height: 44px; }
+    .layer-head { padding: 2px 6px; }
+    .layer-controls { gap: 3px; margin: 0; }
+    .layer-controls output { font-size: 10px; }
+  }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <span class="mark" aria-hidden="true"><svg viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 16h4l3-7 4 11 3-9 2 5h4"/><path d="M5 5h16M5 23h16" opacity=".33"/></svg></span>
+    <div><h1>BOMBA Arena Control</h1><small id="composition-name">Resolume Arena</small></div>
+  </div>
+  <div class="top-actions">
+    <span class="status" id="status" role="status">Нет связи</span>
+    <button id="demo-button" type="button" aria-pressed="false">Демо</button>
+    <button id="connection-button" type="button">Подключение</button>
+  </div>
+</header>
+<main class="workspace">
+  <div class="workspace-main">
+    <section class="monitor-pair" aria-label="Мониторы">
+      <article class="monitor">
+        <div class="monitor-head">
+          <h2>Выход</h2>
+          <div class="monitor-tools">
+            <select id="monitor-select" aria-label="Источник монитора" disabled><option>Монитор Arena</option></select>
+            <button type="button" id="monitor-pause" aria-pressed="false" disabled>Стоп-кадр</button>
+          </div>
+        </div>
+        <div class="frame"><img id="program-image" alt="Кадр выходного монитора Arena" hidden><p id="program-empty">Подключи Arena или открой демо</p></div>
+        <div class="monitor-foot"><span class="signal" id="monitor-signal" hidden></span><span id="monitor-caption">Нет видео</span></div>
+      </article>
+      <article class="monitor">
+        <div class="monitor-head"><h2>Клип</h2></div>
+        <div class="frame"><img id="cue-image" alt="Миниатюра выбранного клипа" hidden><p id="cue-empty">Выбери клип в сетке</p></div>
+        <div class="monitor-foot"><span class="signal still" id="cue-signal" hidden></span><span id="cue-caption">Нет выбранного клипа</span></div>
+      </article>
+    </section>
+    <section class="panel">
+      <div class="panel-head">
+        <div class="title-row"><h2>Клипы и слои</h2><select class="deck" id="decks" aria-label="Дека" hidden></select></div>
+        <button id="refresh" type="button" disabled>Обновить</button>
+      </div>
+      <div class="matrix-scroll" id="matrix-scroll"><div class="matrix-empty" id="matrix">Подключи веб-сервер Resolume Arena.</div></div>
+    </section>
+  </div>
+  <aside class="panel inspector" aria-labelledby="inspector-heading">
+    <div class="panel-head"><h2 id="inspector-heading">Параметры</h2><div class="switches"><button type="button" id="clip-tab" aria-pressed="true" disabled>Клип</button><button type="button" id="layer-tab" aria-pressed="false" disabled>Слой</button></div></div>
+    <div id="inspect-info" class="inspect-info" hidden></div>
+    <div class="inspect-body">
+      <input id="parameter-filter" type="search" placeholder="Найти параметр" aria-label="Найти параметр" disabled>
+      <div id="parameter-groups"><p class="empty-note">Выбери клип или слой.</p></div>
+    </div>
+  </aside>
+</main>
+<dialog id="connection-dialog">
+  <form id="connection-form">
+    <h2>Подключение к Arena</h2>
+    <label>Адрес веб-сервера <input id="server-address" type="url" required placeholder="http://127.0.0.1:8080" autocomplete="off"></label>
+    <p>На ПК с Arena обычно подходит 127.0.0.1:8080. На iPad укажи адрес ПК из Preferences → Webserver.</p>
+    <div class="actions"><button type="button" id="cancel-connection">Закрыть</button><button type="submit" class="primary">Подключить</button></div>
+  </form>
+</dialog>
+<div class="message" id="message" role="status" hidden></div>
+<script>
+"use strict";
+
+const byId = id => document.getElementById(id);
+const make = (tag, className = "", description = "") => {
+  const element = document.createElement(tag);
+  element.className = className;
+  element.textContent = description;
+  return element;
+};
+const button = (label, action, className = "", title = label) => {
+  const control = make("button", className, label);
+  control.type = "button";
+  control.title = title;
+  control.setAttribute("aria-label", title);
+  control.addEventListener("click", action);
+  return control;
+};
+const pressed = (element, value) => element.setAttribute("aria-pressed", String(Boolean(value)));
+const layersOf = mix => mix?.layers || [];
+const clipsOf = layer => layer?.clips || [];
+const paramValue = parameter => parameter?.value;
+const pathFor = (kind, id) => "/composition/" + kind + "/by-id/" + encodeURIComponent(id);
+const paramPath = id => "/parameter/by-id/" + encodeURIComponent(id);
+const hasId = object => object?.id !== undefined && object.id !== null;
+const keyOf = value => String(value);
+const isParam = object => hasId(object) && typeof object.valuetype === "string";
+const fromStorage = key => { try { return localStorage.getItem(key); } catch { return null; } };
+const putStorage = (key, value) => { try { localStorage.setItem(key, value); } catch { /* Optional. */ } };
+const sameOrigin = /^https?:$/.test(location.protocol) ? location.origin : "";
+const defaultServer = fromStorage("bomba-arena:server") || sameOrigin || "http://127.0.0.1:8080";
+const scopes = { grid: new Map(), inspector: new Map() };
+const session = {
+  epoch: 0, server: defaultServer, mode: "idle", online: false, mix: null,
+  product: null, monitors: [], monitorId: null, paused: false, socket: null,
+  selection: { type: "clip", layer: null, clip: null }, detail: null,
+  parameters: new Map(), writes: new Map(), subscribed: new Set()
+};
+let refreshTimer;
+let socketTimer;
+let frameTimer;
+let messageTimer;
+let latestFrame = 0;
+let blobUrl;
+let gridKey = "";
+let inspectKey = "";
+
+function toast(message, error = false) {
+  const box = byId("message");
+  box.textContent = message;
+  box.dataset.error = String(error);
+  box.hidden = false;
+  clearTimeout(messageTimer);
+  messageTimer = setTimeout(() => { box.hidden = true; }, error ? 6400 : 3600);
+}
+
+function showStatus(state, label) {
+  byId("status").dataset.state = state;
+  byId("status").textContent = label;
+}
+
+function updateHeader() {
+  const title = paramValue(session.mix?.name) || "Resolume Arena";
+  const version = session.product;
+  byId("composition-name").textContent = version?.major
+    ? title + " · " + [version.major, version.minor, version.micro].join(".")
+    : title;
+}
+
+function serverFrom(input) {
+  const url = new URL(input);
+  if (!/^https?:$/.test(url.protocol) || url.username || url.password || url.search || url.hash || url.pathname !== "/") {
+    throw new Error("Укажи адрес в формате http://arena.local:8080");
+  }
+  return url.origin;
+}
+
+function apiUrl(path, origin = session.server) {
+  return origin + "/api/v1" + path;
+}
+
+async function request(path, { method = "GET", data, origin = session.server, timeout = 4500 } = {}) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeout);
+  try {
+    const options = { method, cache: "no-store", credentials: "omit", signal: controller.signal, redirect: "error" };
+    if (data !== undefined) {
+      options.headers = { "Content-Type": "application/json" };
+      options.body = JSON.stringify(data);
+    }
+    const response = await fetch(apiUrl(path, origin), options);
+    if (!response.ok) {
+      const error = new Error("HTTP " + response.status);
+      error.status = response.status;
+      throw error;
+    }
+    if (response.status === 204) return null;
+    const type = response.headers.get("content-type") || "";
+    return type.startsWith("image/") ? await response.blob() : await response.json();
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function resetSession(mode) {
+  session.epoch++;
+  clearTimeout(refreshTimer);
+  clearTimeout(socketTimer);
+  socketTimer = null;
+  if (session.socket) session.socket.close();
+  for (const write of session.writes.values()) clearTimeout(write.timer);
+  session.writes.clear();
+  session.subscribed.clear();
+  session.socket = null;
+  session.mode = mode;
+  session.online = false;
+  session.mix = null;
+  session.product = null;
+  session.monitors = [];
+  session.monitorId = null;
+  session.paused = false;
+  pressed(byId("monitor-pause"), false);
+  byId("monitor-pause").textContent = "Стоп-кадр";
+  session.detail = null;
+  session.selection = { type: "clip", layer: null, clip: null };
+  session.parameters.clear();
+  gridKey = "";
+  inspectKey = "";
+  byId("refresh").disabled = true;
+  byId("parameter-filter").value = "";
+  byId("matrix-scroll").scrollTo(0, 0);
+  pressed(byId("demo-button"), mode === "demo");
+  renderGrid();
+  renderInspector();
+  renderCue();
+  updateHeader();
+  configureMonitors([]);
+}
+
+function startLive(origin, manual = false) {
+  resetSession("live");
+  session.server = origin;
+  if (manual) putStorage("bomba-arena:server", origin);
+  showStatus("working", "Подключение");
+  byId("program-empty").textContent = "Подключаюсь к Arena…";
+  loadLive(session.epoch, true);
+}
+
+let refreshSerial = 0;
+async function loadLive(epoch, force = false) {
+  if (epoch !== session.epoch || session.mode !== "live") return;
+  const serial = ++refreshSerial;
+  clearTimeout(refreshTimer);
+  const needsMetadata = force || !session.online;
+  const composition = request("/composition");
+  const metadata = needsMetadata
+    ? Promise.allSettled([request("/product"), request("/composition/monitors")])
+    : null;
+  const isCurrent = () => epoch === session.epoch && serial === refreshSerial;
+  try {
+    const mix = await composition;
+    if (!isCurrent()) return;
+    if (!Array.isArray(mix?.layers)) throw new Error("Ответ сервера не похож на композицию Arena");
+    const recovered = !session.online;
+    session.online = true;
+    byId("refresh").disabled = false;
+    showStatus("live", "Arena на связи");
+    acceptComposition(mix);
+    if (!session.socket && !socketTimer) openSocket(epoch);
+    if (recovered) scheduleFrame();
+    if (metadata) {
+      const [product, monitorList] = await metadata;
+      if (!isCurrent()) return;
+      if (product.status === "fulfilled") session.product = product.value;
+      if (monitorList.status === "fulfilled" && Array.isArray(monitorList.value)) {
+        configureMonitors(monitorList.value);
+      } else if (recovered || !session.monitors.length) {
+        configureMonitors([], "Список мониторов недоступен. Миниатюры клипов остаются в сетке.");
+      }
+      updateHeader();
+    }
+  } catch {
+    if (!isCurrent()) return;
+    session.online = false;
+    latestFrame++;
+    clearTimeout(frameTimer);
+    clearTimeout(socketTimer);
+    socketTimer = null;
+    const stale = session.socket;
+    session.socket = null;
+    stale?.close();
+    session.subscribed.clear();
+    for (const write of session.writes.values()) clearTimeout(write.timer);
+    session.writes.clear();
+    session.detail = null;
+    showStatus("error", session.mix ? "Связь прервана" : "Arena недоступна");
+    byId("refresh").disabled = false;
+    if (!session.mix) {
+      byId("program-empty").textContent = "Проверь, что Arena открыта и Webserver & REST API включён.";
+      byId("monitor-caption").textContent = session.server;
+    } else {
+      byId("monitor-caption").textContent = "Связь прервана";
+      byId("monitor-signal").hidden = true;
+    }
+  } finally {
+    if (isCurrent()) {
+      const delay = session.socket?.readyState === WebSocket.OPEN ? 8500 : 3000;
+      refreshTimer = setTimeout(() => loadLive(epoch), delay);
+    }
+  }
+}
+
+function openSocket(epoch) {
+  if (epoch !== session.epoch || !session.online || session.socket) return;
+  const url = new URL(apiUrl(""));
+  url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
+  let socket;
+  try { socket = new WebSocket(url); } catch { return; }
+  session.socket = socket;
+  socket.addEventListener("open", () => {
+    if (session.socket === socket) syncSubscriptions();
+  });
+  socket.addEventListener("message", event => {
+    if (session.socket !== socket) return;
+    let update;
+    try { update = JSON.parse(event.data); } catch { return; }
+    if (Array.isArray(update?.layers) && Array.isArray(update?.columns)) {
+      acceptComposition(update);
+    } else if (update?.type === "thumbnail_update" && hasId(update.value)) {
+      const show = findClip(update.value.id);
+      if (show) {
+        show.clip.thumbnail = update.value;
+        paintGridIfChanged();
+        renderCue();
+      }
+    } else if (/^parameter_(update|subscribed|set|get)$/.test(update?.type || "") && hasId(update)) {
+      if (!session.writes.has(keyOf(update.id))) applyParameter(update.id, update);
+    }
+  });
+  socket.addEventListener("close", () => {
+    if (session.socket !== socket) return;
+    session.socket = null;
+    session.subscribed.clear();
+    socketTimer = setTimeout(() => {
+      socketTimer = null;
+      openSocket(epoch);
+    }, 3500);
+  });
+}
+
+function bind(scope, initial, render) {
+  if (!isParam(initial)) return;
+  const id = keyOf(initial.id);
+  const bindings = scopes[scope].get(id) || [];
+  bindings.push(render);
+  scopes[scope].set(id, bindings);
+  render(session.parameters.get(id) || initial);
+}
+
+function syncSubscriptions() {
+  if (session.socket?.readyState !== WebSocket.OPEN) return;
+  const desired = new Set([...scopes.inspector.keys(), ...scopes.grid.keys()].slice(0, 400));
+  const send = (action, id) => session.socket.send(JSON.stringify({ action, parameter: paramPath(id) }));
+  for (const id of session.subscribed) if (!desired.has(id)) send("unsubscribe", id);
+  for (const id of desired) if (!session.subscribed.has(id)) send("subscribe", id);
+  session.subscribed = desired;
+}
+
+function indexParameters(object, index) {
+  if (!object || typeof object !== "object") return;
+  if (isParam(object)) {
+    index.set(keyOf(object.id), object);
+    return;
+  }
+  for (const value of Object.values(object)) indexParameters(value, index);
+}
+
+function acceptComposition(mix) {
+  session.mix = mix;
+  const previous = session.parameters;
+  session.parameters = new Map();
+  indexParameters(mix, session.parameters);
+  if (session.detail) {
+    const detailParameters = new Map();
+    indexParameters(session.detail, detailParameters);
+    for (const [id, parameter] of detailParameters) {
+      if (!session.parameters.has(id)) session.parameters.set(id, previous.get(id) || parameter);
+    }
+  }
+  for (const [id, write] of session.writes) {
+    const parameter = session.parameters.get(id);
+    if (parameter) setParamValue(parameter, write.value);
+  }
+  paintGridIfChanged();
+  renderInspector();
+  renderCue();
+  updateHeader();
+  for (const [id, parameter] of session.parameters) {
+    if (scopes.grid.has(id) || scopes.inspector.has(id)) notifyBindings(id, parameter);
+  }
+}
+
+function setParamValue(parameter, value) {
+  if (Array.isArray(parameter.options) && Number.isInteger(value)) {
+    parameter.index = value;
+    parameter.value = parameter.options[value] ?? parameter.value;
+  } else {
+    parameter.value = value;
+  }
+}
+
+function notifyBindings(id, parameter) {
+  for (const scope of Object.values(scopes)) for (const update of scope.get(id) || []) update(parameter);
+}
+
+function applyParameter(id, update) {
+  const key = keyOf(id);
+  const target = session.parameters.get(key);
+  if (!target) return;
+  if (update && typeof update === "object") Object.assign(target, update);
+  else setParamValue(target, update);
+  notifyBindings(key, target);
+}
+
+function writable() {
+  if (session.online) return true;
+  toast("Нет связи с Arena. Команда не отправлена.", true);
+  return false;
+}
+
+function setParameter(parameter, value, continuous = false) {
+  if (!writable()) return;
+  const id = keyOf(parameter.id);
+  applyParameter(id, value);
+  if (session.mode === "demo") {
+    paintDemoMonitor();
+    return;
+  }
+  let write = session.writes.get(id);
+  if (!write) {
+    write = { value, epoch: session.epoch, timer: null, running: false, pending: true };
+    session.writes.set(id, write);
+  }
+  write.value = value;
+  write.pending = true;
+  if (write.running) return;
+  if (continuous && write.timer) return;
+  clearTimeout(write.timer);
+  write.timer = setTimeout(() => flushParameter(id, write), continuous ? 42 : 0);
+}
+
+async function flushParameter(id, write) {
+  if (write.epoch !== session.epoch || session.writes.get(id) !== write) return;
+  write.timer = null;
+  write.pending = false;
+  write.running = true;
+  try {
+    if (!session.online) throw new Error("Связь прервана");
+    await request(paramPath(id), { method: "PUT", data: { value: write.value } });
+  } catch (error) {
+    if (write.epoch !== session.epoch || session.writes.get(id) !== write) return;
+    session.writes.delete(id);
+    toast("Arena не подтвердила изменение (" + (error.status || "связь прервана") + ").", true);
+    try {
+      const actual = await request(paramPath(id));
+      if (write.epoch === session.epoch && session.online && !session.writes.has(id)) applyParameter(id, actual);
+    } catch { /* The composition will be polled again. */ }
+    return;
+  }
+  if (write.epoch !== session.epoch || session.writes.get(id) !== write) return;
+  write.running = false;
+  if (write.pending) write.timer = setTimeout(() => flushParameter(id, write), 42);
+  else session.writes.delete(id);
+}
+
+async function action(path, label, data) {
+  if (session.mode !== "live" || !writable()) return false;
+  const epoch = session.epoch;
+  try {
+    await request(path, { method: "POST", data });
+    return epoch === session.epoch;
+  } catch (error) {
+    if (epoch === session.epoch) toast(label + " · " + (error.status ? "HTTP " + error.status : "нет ответа Arena"), true);
+    return false;
+  }
+}
+
+const nameOf = (item, fallback) => String(paramValue(item?.name) || fallback || "");
+const isLoaded = clip => Boolean(clip && (clip.video || clip.audio || clip.thumbnail?.is_default === false ||
+  (clip.connected?.index ?? 0) > 0));
+const findLayer = id => layersOf(session.mix).find(layer => keyOf(layer.id) === keyOf(id));
+const findClip = id => {
+  for (const layer of layersOf(session.mix)) {
+    const column = clipsOf(layer).findIndex(clip => keyOf(clip?.id) === keyOf(id));
+    if (column >= 0) return { clip: layer.clips[column], layer, column };
+  }
+  return null;
+};
+const isOnAir = parameter => typeof parameter?.index === "number"
+  ? parameter.index >= 3 : /^connected/i.test(parameter?.value || "");
+const layerLabel = (layer, number) => nameOf(layer, "Слой " + number).replace(/#/g, number);
+const thumbnailCache = new Map();
+const thumbnail = clip => {
+  if (!isLoaded(clip)) return "";
+  if (session.mode === "demo") {
+    if (!thumbnailCache.has(clip.look)) thumbnailCache.set(clip.look, renderLook(clip.look, 384, 216));
+    return thumbnailCache.get(clip.look);
+  }
+  if (clip.thumbnail?.is_default) return "";
+  const timestamp = clip.thumbnail?.last_update;
+  return apiUrl(pathFor("clips", clip.id) + "/thumbnail" + (timestamp && timestamp !== "0" ? "/" + encodeURIComponent(timestamp) : ""));
+};
+const imageFor = (src, alt, lazy = false) => {
+  const image = make("img");
+  image.alt = alt;
+  image.decoding = "async";
+  if (lazy) image.loading = "lazy";
+  if (src) image.src = src;
+  image.addEventListener("error", () => { image.hidden = true; });
+  return image;
+};
+
+function paintGridIfChanged() {
+  const mix = session.mix;
+  const key = JSON.stringify([
+    mix?.decks?.map(deck => [deck.id, nameOf(deck), paramValue(deck.selected)]),
+    mix?.columns?.map(column => [column.id, nameOf(column)]),
+    layersOf(mix).map(layer => [
+      layer.id, nameOf(layer), layer.transition?.duration?.id,
+      clipsOf(layer).map(clip => [clip?.id, nameOf(clip), isLoaded(clip), clip?.thumbnail?.last_update])
+    ])
+  ]);
+  if (key !== gridKey) {
+    gridKey = key;
+    renderGrid();
+  }
+}
+
+function renderGrid() {
+  scopes.grid.clear();
+  const matrix = byId("matrix");
+  matrix.replaceChildren();
+  const layers = layersOf(session.mix);
+  const columns = session.mix?.columns || [];
+  const deckSelect = byId("decks");
+  const decks = session.mix?.decks || [];
+  deckSelect.hidden = decks.length < 2;
+  deckSelect.replaceChildren(...decks.map((deck, index) => {
+    const option = new Option(nameOf(deck, "Дека " + (index + 1)), deck.id);
+    option.selected = Boolean(paramValue(deck.selected) || paramValue(deck.connected));
+    return option;
+  }));
+  if (!layers.length) {
+    matrix.className = "matrix-empty";
+    matrix.textContent = session.mix ? "В композиции нет слоёв." : "Подключи веб-сервер Resolume Arena.";
+    syncSubscriptions();
+    return;
+  }
+  matrix.className = "matrix";
+  const count = Math.max(columns.length, ...layers.map(layer => clipsOf(layer).length), 1);
+  matrix.style.gridTemplateColumns = "var(--layer-width) repeat(" + count + ", minmax(var(--pad-size), 1fr))";
+  matrix.append(make("div", "matrix-label", "СЛОЙ / ФЕЙДЕР"));
+  for (let index = 0; index < count; index++) {
+    const column = columns[index];
+    const title = nameOf(column, "Колонка " + (index + 1)).replace(/#/g, index + 1);
+    const heading = make("div", "column-head");
+    heading.title = title;
+    heading.append(make("span", "ordinal", String(index + 1).padStart(2, "0")), make("span", "col-name", title));
+    if (hasId(column)) {
+      heading.append(button("▶", () => fireColumn(column, index), "", "Запустить колонку " + (index + 1)));
+      bind("grid", column.connected, parameter => heading.classList.toggle("active",
+        typeof parameter.value === "boolean" ? parameter.value : isOnAir(parameter)));
+    }
+    matrix.append(heading);
+  }
+  layers.slice().reverse().forEach((layer, row) => {
+    const number = layers.length - row;
+    matrix.append(layerCell(layer, number));
+    for (let index = 0; index < count; index++) matrix.append(clipCell(layer, clipsOf(layer)[index], index));
+  });
+  paintSelection();
+  syncSubscriptions();
+}
+
+function appendLayerTransition(cell, parameter, title) {
+  if (!isParam(parameter) || !Number.isFinite(parameter.value) || parameter.read_only || parameter.readOnly) return;
+  const row = make("div", "layer-transition");
+  const slider = make("div", "layer-transition-slider");
+  slider.append(make("span", "", "Переход"));
+  const time = make("div", "layer-transition-time");
+  const inputs = [];
+  addNumericControls(parameter, input => {
+    inputs.push(input);
+    return input;
+  }, update => bind("grid", parameter, update));
+  for (const input of inputs) {
+    const isSlider = input.type === "range";
+    input.setAttribute("aria-label", "Время перехода слоя «" + title + "» " + (parameter.view?.suffix || "") + (isSlider ? " · ползунок" : ""));
+    if (isSlider) {
+      input.className = "layer-transition-range";
+      slider.append(input);
+    } else {
+      input.className = "layer-transition-value";
+      input.inputMode = "decimal";
+      time.append(input, make("span", "", parameter.view?.suffix || ""));
+    }
+  }
+  row.append(slider, time);
+  cell.append(row);
+}
+
+function layerCell(layer, number) {
+  const cell = make("div", "layer-head");
+  cell.dataset.layer = layer.id;
+  const title = layerLabel(layer, number);
+  const header = button("", () => choose("layer", layer.id), "layer-name", "Параметры слоя «" + title + "»");
+  const text = make("span", "", title);
+  header.append(make("span", "ordinal", String(number).padStart(2, "0")), text);
+  bind("grid", layer.name, parameter => { text.textContent = layerLabel({ name: parameter }, number); });
+  const controls = make("div", "layer-controls");
+  for (const [parameter, label, description] of [[layer.bypassed, "B", "Bypass слоя"], [layer.solo, "S", "Solo слоя"]]) {
+    if (!isParam(parameter)) continue;
+    const toggle = button(label, () => {
+      const current = session.parameters.get(keyOf(parameter.id)) || parameter;
+      setParameter(current, !current.value);
+    }, "", description + " «" + title + "»");
+    bind("grid", parameter, current => pressed(toggle, current.value));
+    controls.append(toggle);
+  }
+  controls.append(button("■", () => stopLayer(layer.id), "", "Остановить клип слоя «" + title + "»"));
+  const level = make("output", "", "—");
+  controls.append(level);
+  cell.append(header, controls);
+  appendLayerTransition(cell, layer.transition?.duration, title);
+  const master = layer.master || layer.video?.opacity;
+  if (isParam(master) && Number.isFinite(master.value)) {
+    const fader = make("input");
+    fader.type = "range";
+    fader.setAttribute("aria-label", "Фейдер слоя «" + title + "»");
+    fader.min = master.min ?? 0;
+    fader.max = master.max ?? 1;
+    fader.step = "any";
+    let dragging = false;
+    fader.addEventListener("pointerdown", event => { dragging = true; event.currentTarget.setPointerCapture?.(event.pointerId); });
+    for (const event of ["pointerup", "pointercancel", "blur"]) fader.addEventListener(event, () => { dragging = false; });
+    fader.addEventListener("input", () => setParameter(master, fader.valueAsNumber, true));
+    fader.addEventListener("change", () => setParameter(master, fader.valueAsNumber));
+    bind("grid", master, parameter => {
+      if (!dragging) fader.value = parameter.value;
+      const percent = (parameter.value - Number(fader.min)) / (Number(fader.max) - Number(fader.min) || 1);
+      level.textContent = Math.round(percent * 100) + "%";
+    });
+    cell.append(fader);
+  }
+  return cell;
+}
+
+function clipCell(layer, clip, index) {
+  const loaded = isLoaded(clip);
+  const cell = make("div", "tile" + (loaded ? "" : " empty"));
+  if (!hasId(clip) || !loaded) {
+    cell.setAttribute("aria-label", "Пустая ячейка " + (index + 1));
+    return cell;
+  }
+  cell.dataset.clip = clip.id;
+  const title = nameOf(clip, "Клип " + (index + 1));
+  const open = button("", () => choose("clip", layer.id, clip.id), "tile-main", "Открыть параметры «" + title + "»");
+  const picture = imageFor(thumbnail(clip), "", true);
+  const label = make("span", "tile-label", title);
+  open.append(picture, label);
+  const play = button("▶", () => fireClip(clip.id, play), "tile-play", "Вывести в эфир «" + title + "»");
+  cell.append(open, play);
+  bind("grid", clip.connected, parameter => {
+    const live = isOnAir(parameter);
+    cell.classList.toggle("on-air", live);
+    if (live) play.classList.remove("play-pending");
+  });
+  bind("grid", clip.name, parameter => {
+    label.textContent = parameter.value || title;
+    open.title = "Открыть параметры «" + label.textContent + "»";
+    open.setAttribute("aria-label", open.title);
+    play.title = "Вывести в эфир «" + label.textContent + "»";
+    play.setAttribute("aria-label", play.title);
+    if (keyOf(session.selection.clip) === keyOf(clip.id)) {
+      const target = byId("inspect-info").querySelector("h3");
+      if (target && session.selection.type === "clip") target.textContent = label.textContent;
+      renderCue();
+    }
+  });
+  return cell;
+}
+
+function paintSelection() {
+  for (const item of byId("matrix").querySelectorAll("[data-clip], [data-layer]")) {
+    const target = session.selection.type === "clip" ? item.dataset.clip : item.dataset.layer;
+    const id = session.selection.type === "clip" ? session.selection.clip : session.selection.layer;
+    item.classList.toggle("selected", target !== undefined && target === keyOf(id));
+  }
+}
+
+async function choose(type, layerId, clipId) {
+  const layer = findLayer(layerId);
+  if (!layer) return;
+  const sameLayer = keyOf(session.selection.layer) === keyOf(layerId);
+  session.selection = {
+    type,
+    layer: layerId,
+    clip: clipId ?? (sameLayer ? session.selection.clip : null)
+  };
+  session.detail = null;
+  inspectKey = "";
+  paintSelection();
+  renderInspector();
+  renderCue();
+  if (session.mode !== "live" || !session.online) return;
+  const pick = session.selection;
+  const id = type === "clip" ? pick.clip : pick.layer;
+  if (id == null) return;
+  try {
+    const detail = await request(pathFor(type === "clip" ? "clips" : "layers", id));
+    if (session.selection !== pick || !hasId(detail)) return;
+    session.detail = detail;
+    const index = new Map();
+    indexParameters(detail, index);
+    for (const [key, parameter] of index) {
+      if (!session.parameters.has(key)) session.parameters.set(key, parameter);
+    }
+    renderInspector();
+  } catch { /* The composition payload already provides the base controls. */ }
+}
+
+async function fireClip(id, source) {
+  if (!writable()) return;
+  if (session.mode === "demo") {
+    const item = findClip(id);
+    if (item) connectDemo(item.layer, item.clip);
+    return;
+  }
+  if (source?.classList.contains("play-pending")) return;
+  source?.classList.add("play-pending");
+  try {
+    if (await action(pathFor("clips", id) + "/connect", "Клип не запущен")) {
+      if (session.socket?.readyState !== WebSocket.OPEN) loadLive(session.epoch);
+    }
+  } finally {
+    setTimeout(() => source?.classList.remove("play-pending"), 450);
+  }
+}
+
+async function fireColumn(column, index) {
+  if (!writable()) return;
+  if (session.mode === "demo") {
+    for (const layer of layersOf(session.mix)) {
+      if (!layer.ignorecolumntrigger?.value) connectDemo(layer, layer.clips[index]);
+    }
+    for (const entry of session.mix.columns) applyParameter(entry.connected.id, entry.id === column.id);
+    return;
+  }
+  if (await action(pathFor("columns", column.id) + "/connect", "Колонка не запущена")) {
+    if (session.socket?.readyState !== WebSocket.OPEN) loadLive(session.epoch);
+  }
+}
+
+async function stopLayer(id) {
+  if (!writable()) return;
+  if (session.mode === "demo") {
+    const layer = findLayer(id);
+    if (layer) connectDemo(layer, null);
+    return;
+  }
+  if (await action(pathFor("layers", id) + "/clear", "Клип слоя не остановлен")) {
+    if (session.socket?.readyState !== WebSocket.OPEN) loadLive(session.epoch);
+  }
+}
+
+function renderCue() {
+  const item = findClip(session.selection.clip);
+  const image = byId("cue-image");
+  const src = thumbnail(item?.clip);
+  if (image.dataset.source !== src) {
+    image.dataset.source = src;
+    if (src) image.src = src; else image.removeAttribute("src");
+    image.hidden = !src;
+  }
+  byId("cue-empty").hidden = Boolean(src);
+  byId("cue-empty").textContent = item ? "Миниатюра недоступна" : "Выбери клип в сетке";
+  byId("cue-signal").hidden = !src;
+  const title = item && nameOf(item.clip, "Клип " + (item.column + 1));
+  byId("cue-caption").textContent = title ? title + (src ? " · миниатюра" : "") : "Нет выбранного клипа";
+}
+
+function configureMonitors(monitors, emptyMessage) {
+  session.monitors = monitors.filter(hasId);
+  const selector = byId("monitor-select");
+  const previous = session.monitorId;
+  const main = session.monitors.find(monitor => /^(composition|output)(\s|$)/i.test(monitor.name) && !monitor.associated_object)
+    || session.monitors.find(monitor => /composition|output/i.test(monitor.name)) || session.monitors[0];
+  if (!session.monitors.some(monitor => keyOf(monitor.id) === keyOf(previous))) session.monitorId = main?.id ?? null;
+  selector.replaceChildren(...session.monitors.map(monitor => new Option(monitor.name || "Монитор " + monitor.id, monitor.id)));
+  if (session.monitorId === null) selector.append(new Option("Монитор Arena", ""));
+  selector.disabled = session.monitorId === null;
+  selector.value = session.monitorId ?? "";
+  byId("monitor-pause").disabled = session.monitorId === null;
+  if (session.monitorId === null || keyOf(previous) !== keyOf(session.monitorId)) {
+    session.paused = false;
+    pressed(byId("monitor-pause"), false);
+    byId("monitor-pause").textContent = "Стоп-кадр";
+    clearFrame(emptyMessage || (session.online ? "Доступных мониторов нет" : "Подключи Arena или открой демо"));
+  }
+  scheduleFrame();
+}
+
+function clearFrame(message = "Ожидание кадра…") {
+  latestFrame++;
+  clearTimeout(frameTimer);
+  const image = byId("program-image");
+  image.hidden = true;
+  image.removeAttribute("src");
+  if (blobUrl) URL.revokeObjectURL(blobUrl);
+  blobUrl = null;
+  byId("program-empty").hidden = false;
+  byId("program-empty").textContent = message;
+  byId("monitor-caption").textContent = "Нет видео";
+  byId("monitor-signal").hidden = true;
+}
+
+function showFrame(src, caption, demo = false) {
+  const image = byId("program-image");
+  image.src = src;
+  image.hidden = false;
+  byId("program-empty").hidden = true;
+  byId("monitor-caption").textContent = caption;
+  byId("monitor-signal").hidden = false;
+  byId("monitor-signal").classList.toggle("still", demo || session.paused);
+}
+
+function scheduleFrame(delay = 0) {
+  clearTimeout(frameTimer);
+  if (!session.paused && session.monitorId !== null && !document.hidden) {
+    frameTimer = setTimeout(pullFrame, delay);
+  }
+}
+
+let framePending = false;
+async function pullFrame() {
+  if (session.paused || session.monitorId === null || document.hidden) return;
+  if (!session.online || framePending) { scheduleFrame(700); return; }
+  if (session.mode === "demo") { paintDemoMonitor(); return; }
+  const shot = ++latestFrame;
+  const epoch = session.epoch;
+  const id = session.monitorId;
+  const target = session.monitors.find(monitor => keyOf(monitor.id) === keyOf(id));
+  framePending = true;
+  try {
+    const image = await request("/composition/monitors/" + encodeURIComponent(id) + "/snapshot.jpg", { timeout: 3500 });
+    if (epoch !== session.epoch || shot !== latestFrame || session.paused || !session.online) return;
+    if (!(image instanceof Blob)) throw new Error("Сервер не вернул изображение");
+    const old = blobUrl;
+    blobUrl = URL.createObjectURL(image);
+    showFrame(blobUrl, (target?.name || "Монитор Arena") + " · снимки");
+    if (old) URL.revokeObjectURL(old);
+  } catch {
+    if (epoch === session.epoch && shot === latestFrame && !session.paused) {
+      byId("monitor-caption").textContent = "Кадр недоступен · повторяю";
+      byId("monitor-signal").hidden = true;
+    }
+  } finally {
+    framePending = false;
+    if (epoch === session.epoch && session.online) scheduleFrame(650);
+  }
+}
+
+const captions = {
+  name: "Название", master: "Фейдер", opacity: "Непрозрачность", bypassed: "Bypass", solo: "Solo",
+  volume: "Громкость", balance: "Баланс", speed: "Скорость", position: "Позиция", duration: "Длительность",
+  playdirection: "Направление", playmode: "Режим воспроизведения", playmodeaway: "Режим при переключении",
+  transporttype: "Режим синхронизации", target: "Цель запуска", triggerstyle: "Стиль запуска",
+  beatsnap: "Привязка к биту", faderstart: "Fader Start", ignorecolumntrigger: "Игнорировать запуск колонки",
+  crossfadergroup: "Группа кроссфейдера", autosize: "Размер", resize: "Размер", maskmode: "Режим маски",
+  blendmode: "Режим смешивания", x: "X", y: "Y", positionx: "Позиция X", positiony: "Позиция Y",
+  rotation: "Поворот", rotatez: "Поворот Z", scale: "Масштаб", scalex: "Масштаб X", scaley: "Масштаб Y",
+  anchorx: "Якорь X", anchory: "Якорь Y", lines: "Текст", color: "Цвет", fontsize: "Размер шрифта",
+  font: "Шрифт", r: "Канал R", g: "Канал G", b: "Канал B", a: "Канал A"
+};
+const ignoredFields = new Set(["id", "selected", "connected", "fileinfo", "thumbnail", "description", "view", "active_clip", "clips"]);
+const allowedTypes = new Set(["ParamRange", "ParamNumber", "ParamBoolean", "ParamChoice", "ParamState", "ParamString", "ParamText", "ParamColor", "ParamEvent", "ParamFile"]);
+function labelFor(key) {
+  const normal = key.toLowerCase().replace(/[\s_-]/g, "");
+  return captions[normal] || key.replace(/_/g, " ").replace(/([a-z])([A-Z])/g, "$1 $2").replace(/^\w/, first => first.toUpperCase());
+}
+
+function inspectorGroups(item, type) {
+  const groups = [];
+  const used = new Set();
+  function add(name, fields, open = false) {
+    const list = [];
+    function collect(object, prefix = "") {
+      if (!object || typeof object !== "object") return;
+      for (const [key, value] of Object.entries(object)) {
+        if (ignoredFields.has(key)) continue;
+        const label = labelFor(key);
+        if (isParam(value) && allowedTypes.has(value.valuetype) && !value.read_only && !value.readOnly) {
+          if (used.has(keyOf(value.id))) continue;
+          used.add(keyOf(value.id));
+          list.push({ name: prefix + (typeof value.display_name === "string" ? value.display_name : label), parameter: value });
+        } else if (value && typeof value === "object" && !Array.isArray(value)) {
+          collect(value, key === "params" || key === "controls" ? prefix : prefix + label + " / ");
+        }
+      }
+    }
+    collect(fields);
+    if (list.length) groups.push({ name, list, open });
+  }
+  const { audio, video, dashboard, transport, transition, autopilot } = item;
+  const essentials = {
+    name: item.name, master: item.master, opacity: video?.opacity, bypassed: item.bypassed,
+    solo: item.solo, volume: audio?.volume, blendmode: video?.mixer?.blendmode
+  };
+  add("Основные", essentials, true);
+  const videoEffects = Array.isArray(video?.effects) ? video.effects : [];
+  const audioEffects = Array.isArray(audio?.effects) ? audio.effects : [];
+  const effectFields = effect => ({ bypassed: effect.bypassed, ...effect.params, mixer: effect.mixer });
+  const transform = videoEffects.find(effect => /^transform$/i.test(effect.name || effect.display_name || ""));
+  add("Трансформация", transform ? effectFields(transform) : video?.transform, true);
+  if (type === "clip") add("Транспорт", { transporttype: item.transporttype, ...transport, target: item.target, triggerstyle: item.triggerstyle, beatsnap: item.beatsnap });
+  add("Источник", video?.sourceparams || video?.source);
+  add("Видео", {
+    autosize: video?.autosize, resize: video?.resize, r: video?.r, g: video?.g, b: video?.b, a: video?.a,
+    ...video?.mixer
+  });
+  add("Аудио", { ...audio?.mixer, balance: audio?.balance, source: audio?.sourceparams });
+  videoEffects.filter(effect => effect !== transform).forEach(effect => {
+    add("Эффект · " + (effect.display_name || effect.name || "Видео"), effectFields(effect));
+  });
+  audioEffects.forEach(effect => add("Аудиоэффект · " + (effect.display_name || effect.name || "Аудио"), effectFields(effect)));
+  add("Dashboard", dashboard);
+  add("Переход", transition);
+  add("Автопилот", autopilot);
+  add("Дополнительно", {
+    colorid: item.colorid, crossfadergroup: item.crossfadergroup, maskmode: item.maskmode,
+    ignorecolumntrigger: item.ignorecolumntrigger, faderstart: item.faderstart
+  });
+  return groups;
+}
+
+function renderInspector() {
+  const pick = session.selection;
+  const layer = findLayer(pick.layer);
+  const clip = findClip(pick.clip);
+  const item = pick.type === "clip" ? clip?.clip : layer;
+  const info = byId("inspect-info");
+  const container = byId("parameter-groups");
+  const availableClip = Boolean(layer && clipsOf(layer).some(isLoaded));
+  const filter = byId("parameter-filter");
+  byId("layer-tab").disabled = !layer;
+  byId("clip-tab").disabled = !availableClip;
+  pressed(byId("layer-tab"), pick.type === "layer");
+  pressed(byId("clip-tab"), pick.type === "clip");
+  filter.disabled = !item;
+  info.hidden = !item;
+  if (!item) {
+    scopes.inspector.clear();
+    container.replaceChildren(make("p", "empty-note", "Выбери клип или слой."));
+    inspectKey = "";
+    syncSubscriptions();
+    return;
+  }
+  const isClip = pick.type === "clip";
+  const current = session.detail?.id === item.id ? session.detail : item;
+  const number = layersOf(session.mix).indexOf(layer) + 1;
+  const layerTitle = layerLabel(layer, number);
+  const title = isClip ? nameOf(item, "Клип " + (clip.column + 1)) : layerTitle;
+  const groups = inspectorGroups(current, pick.type);
+  const key = JSON.stringify([pick.type, item.id, groups.map(group => [group.name, group.list.map(({ parameter, name }) => [parameter.id, name, parameter.options, parameter.min, parameter.max])])]);
+  if (key === inspectKey) {
+    const heading = info.querySelector("h3");
+    if (heading) heading.textContent = title;
+    return;
+  }
+  const previous = inspectKey && JSON.parse(inspectKey);
+  const sameItem = previous && previous[0] === pick.type && previous[1] === item.id;
+  const openGroups = new Map(Array.from(container.querySelectorAll("details"), entry => [entry.dataset.group, entry.open]));
+  inspectKey = key;
+  scopes.inspector.clear();
+  const details = make("p", "", isClip ? "Слой " + number + " · " + layerTitle + " · колонка " + (clip.column + 1) : "Слой " + number);
+  const controls = make("div", "actions");
+  if (isClip) controls.append(button("▶ В эфир", event => fireClip(item.id, event.currentTarget), "primary", "Вывести выбранный клип в эфир"));
+  if (isClip && session.mode === "live") {
+    controls.append(button("Выбрать в Arena", async () => {
+      if (await action(pathFor("clips", item.id) + "/select", "Arena не выбрала клип")) toast("Клип выбран в Arena");
+    }));
+  }
+  if (!isClip) controls.append(button("■ Стоп слоя", () => stopLayer(item.id), "", "Остановить клип на слое"));
+  info.replaceChildren(make("h3", "", title), details, controls);
+  container.replaceChildren();
+  if (!groups.length) container.append(make("p", "empty-note", "Arena не вернула доступных параметров."));
+  for (const group of groups) {
+    const section = make("details", "param-group");
+    section.dataset.group = group.name;
+    section.open = sameItem && openGroups.has(group.name) ? openGroups.get(group.name) : group.open;
+    section.append(make("summary", "", group.name));
+    for (const entry of group.list) section.append(parameterRow(group.name, entry));
+    container.append(section);
+  }
+  filterParameters();
+  syncSubscriptions();
+}
+
+function filterParameters() {
+  const query = byId("parameter-filter").value.trim().toLowerCase();
+  const container = byId("parameter-groups");
+  let matches = 0;
+  for (const section of container.querySelectorAll("details")) {
+    let visible = 0;
+    for (const row of section.querySelectorAll(".param-row")) {
+      row.hidden = query !== "" && !row.dataset.search.includes(query);
+      if (!row.hidden) visible++;
+    }
+    section.hidden = !visible;
+    if (query && visible && section.dataset.beforeSearch === undefined) {
+      section.dataset.beforeSearch = String(section.open);
+      section.open = true;
+    } else if (!query && section.dataset.beforeSearch !== undefined) {
+      section.open = section.dataset.beforeSearch === "true";
+      delete section.dataset.beforeSearch;
+    }
+    matches += visible;
+  }
+  container.querySelector(".no-matches")?.remove();
+  if (query && !matches) container.append(make("p", "empty-note no-matches", "Параметры не найдены."));
+}
+
+function parameterRow(group, { name, parameter }) {
+  const row = make("div", "param-row");
+  row.dataset.search = (group + " " + name).toLowerCase();
+  const id = "param-" + parameter.id;
+  const label = make("label", "", name);
+  label.htmlFor = id;
+  const control = make("div", "control");
+  const aria = (element, suffix = "") => {
+    element.setAttribute("aria-label", name + suffix);
+    if (!control.children.length) element.id = id;
+    control.append(element);
+    return element;
+  };
+  const onChange = (element, callback) => element.addEventListener("change", callback);
+  const current = update => bind("inspector", parameter, update);
+  const type = parameter.valuetype;
+  if (type === "ParamEvent") {
+    aria(button("Запуск", () => {
+      if (session.mode === "demo") toast(name);
+      else action(paramPath(parameter.id) + "/trigger", "Arena не выполнила команду");
+    }));
+  } else if (Array.isArray(parameter.options) && parameter.options.length) {
+    const select = aria(make("select"));
+    select.replaceChildren(...parameter.options.map((option, index) => new Option(option, index)));
+    onChange(select, () => setParameter(parameter, Number(select.value)));
+    current(value => {
+      const index = value.index ?? value.options.indexOf(value.value);
+      select.value = String(index);
+    });
+  } else if (typeof parameter.value === "boolean") {
+    const toggle = aria(make("input"));
+    toggle.type = "checkbox";
+    onChange(toggle, () => setParameter(parameter, toggle.checked));
+    current(value => { toggle.checked = value.value; });
+  } else if (typeof parameter.value === "number") {
+    addNumericControls(parameter, aria, current);
+  } else {
+    if (type === "ParamColor") {
+      const picker = aria(make("input"), " · палитра");
+      picker.type = "color";
+      onChange(picker, () => {
+        const previous = String(session.parameters.get(keyOf(parameter.id))?.value || parameter.value);
+        const alpha = previous.length === 9 ? previous.slice(7, 9)
+          : previous.length === 5 ? previous[4].repeat(2) : "";
+        setParameter(parameter, picker.value + alpha);
+      });
+      current(value => {
+        const color = String(value.value);
+        const rgb = color.length === 4 || color.length === 5
+          ? "#" + color.slice(1, 4).split("").map(digit => digit.repeat(2)).join("") : color.slice(0, 7);
+        if (/^#[0-9a-f]{6}$/i.test(rgb)) picker.value = rgb;
+      });
+    }
+    const multiline = parameter.view?.control_type === "text_multiline" || type === "ParamText";
+    const field = aria(make(multiline ? "textarea" : "input"), type === "ParamColor" ? " · HEX" : "");
+    if (!multiline) field.type = "text";
+    if (type === "ParamFile") field.placeholder = "Путь на ПК с Arena";
+    onChange(field, () => {
+      if (type === "ParamColor" && !/^#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(field.value)) {
+        toast("Цвет должен быть в формате HEX, например #ffbd70.", true);
+        field.value = session.parameters.get(keyOf(parameter.id))?.value || parameter.value;
+        return;
+      }
+      setParameter(parameter, field.value);
+    });
+    field.addEventListener("keydown", event => {
+      if (event.key === "Enter" && (!multiline || event.ctrlKey || event.metaKey)) {
+        event.preventDefault();
+        field.blur();
+      }
+    });
+    current(value => { if (document.activeElement !== field) field.value = value.value ?? ""; });
+  }
+  row.append(label, control);
+  if (type !== "ParamEvent") {
+    row.append(button("↺", async () => {
+      if (!writable()) return;
+      if (session.mode === "demo") {
+        setParameter(parameter, parameter.initialIndex ?? parameter.initialValue);
+        return;
+      }
+      const epoch = session.epoch;
+      if (session.writes.has(keyOf(parameter.id))) {
+        toast("Параметр ещё обновляется. Повтори сброс через секунду.");
+        return;
+      }
+      if (await action(paramPath(parameter.id) + "/reset", "Arena не сбросила параметр", { resetanimation: false })) {
+        try {
+          const value = await request(paramPath(parameter.id));
+          if (epoch === session.epoch && !session.writes.has(keyOf(parameter.id))) applyParameter(parameter.id, value);
+        } catch { /* A WebSocket update or the following poll can refresh the control. */ }
+      }
+    }, "reset", "Сбросить «" + name + "»"));
+  }
+  return row;
+}
+
+function addNumericControls(parameter, aria, current) {
+  const multiplier = Number(parameter.view?.multiplier) || 1;
+  const step = Number(parameter.view?.step);
+  const low = Number.isFinite(parameter.in) ? parameter.in : parameter.min;
+  const high = Number.isFinite(parameter.out) ? parameter.out : parameter.max;
+  const bounded = Number.isFinite(low) && Number.isFinite(high) && low < high;
+  const field = make("input");
+  field.type = "number";
+  field.step = "any";
+  field.title = parameter.view?.suffix || "";
+  const send = (value, continuous) => {
+    if (!Number.isFinite(value)) return;
+    const limited = bounded ? Math.max(low, Math.min(high, value)) : value;
+    setParameter(parameter, parameter.valuetype === "ParamNumber" ? Math.round(limited) : limited, continuous);
+  };
+  let slider;
+  let dragging = false;
+  if (bounded) {
+    slider = aria(make("input"), " · ползунок");
+    slider.type = "range";
+    slider.min = low;
+    slider.max = high;
+    slider.step = step > 0 ? step / Math.abs(multiplier) : "any";
+    slider.addEventListener("pointerdown", event => { dragging = true; event.currentTarget.setPointerCapture?.(event.pointerId); });
+    for (const event of ["pointerup", "pointercancel", "blur"]) slider.addEventListener(event, () => { dragging = false; });
+    slider.addEventListener("input", () => send(slider.valueAsNumber, true));
+    slider.addEventListener("change", () => send(slider.valueAsNumber, false));
+  }
+  aria(field, field.title ? " · " + field.title : "");
+  field.addEventListener("change", () => send(field.valueAsNumber / multiplier, false));
+  field.addEventListener("keydown", event => {
+    if (event.key === "Enter") { event.preventDefault(); field.blur(); }
+  });
+  current(value => {
+    if (!Number.isFinite(value.value)) return;
+    if (slider && !dragging) slider.value = value.value;
+    if (document.activeElement !== field) field.value = Number((value.value * multiplier).toFixed(4));
+  });
+}
+
+const looks = {
+  aurora: ["#07171b", "#167570", "#73dcc4", "#c5f8c3", 1],
+  amber: ["#1e140d", "#8e4121", "#f7ab5b", "#ffe4a8", 2],
+  ultraviolet: ["#110b26", "#55318b", "#bb86ff", "#e7bbf0", 3],
+  cobalt: ["#080e20", "#2546a5", "#6db3fa", "#b9edff", 4],
+  scarlet: ["#230c10", "#992b3b", "#ef725f", "#ffcb99", 5],
+  haze: ["#151519", "#4d536b", "#a9b5b4", "#ffffff", 6],
+  forest: ["#101b11", "#3a6444", "#83a771", "#e4e6a3", 7]
+};
+
+function renderLook(name, width, height) {
+  const picture = document.createElement("canvas");
+  picture.width = width;
+  picture.height = height;
+  const context = picture.getContext("2d");
+  const [ink, body, beam, star, seed] = looks[name] || looks.aurora;
+  let number = seed * 1031;
+  const random = () => {
+    number = (number * 16807) % 2147483647;
+    return number / 2147483647;
+  };
+  const atmosphere = context.createRadialGradient(width * .53, height * .65, 0, width * .53, height * .65, width * .68);
+  atmosphere.addColorStop(0, body);
+  atmosphere.addColorStop(.4, ink);
+  atmosphere.addColorStop(1, "#080b0f");
+  context.fillStyle = atmosphere;
+  context.fillRect(0, 0, width, height);
+  context.globalCompositeOperation = "screen";
+  for (let index = 0; index < 17; index++) {
+    const x = width * (.12 + random() * .76);
+    const y = height * (.15 + random() * .75);
+    const radius = width * (.06 + random() * .28);
+    const glow = context.createRadialGradient(x, y, 0, x, y, radius);
+    glow.addColorStop(0, index % 3 === 0 ? beam + "2c" : body + "62");
+    glow.addColorStop(1, body + "00");
+    context.fillStyle = glow;
+    context.fillRect(x - radius, y - radius, radius * 2, radius * 2);
+  }
+  for (let index = 0; index < 9; index++) {
+    const x = width * (index + 1) / 10;
+    const reach = (random() - .5) * width * .78;
+    const cone = context.createLinearGradient(x, height * .76, x + reach, height * .13);
+    cone.addColorStop(0, star + "af");
+    cone.addColorStop(.19, beam + "48");
+    cone.addColorStop(1, beam + "00");
+    context.fillStyle = cone;
+    context.beginPath();
+    context.moveTo(x, height * .79);
+    context.lineTo(x + reach - width * .09, 0);
+    context.lineTo(x + reach + width * .09, 0);
+    context.closePath();
+    context.fill();
+    const light = context.createRadialGradient(x, height * .79, 0, x, height * .79, width * .057);
+    light.addColorStop(0, star + "ec");
+    light.addColorStop(.13, beam + "a8");
+    light.addColorStop(1, beam + "00");
+    context.fillStyle = light;
+    context.fillRect(x - width * .07, height * .63, width * .14, height * .35);
+  }
+  for (let index = 0; index < 180; index++) {
+    const x = random() * width;
+    const y = random() * height * .89;
+    context.globalAlpha = .07 + random() * .35;
+    context.fillStyle = index % 5 === 0 ? star : beam;
+    const size = .4 + random() * width / 550;
+    context.fillRect(x, y, size, size);
+  }
+  context.globalAlpha = 1;
+  context.globalCompositeOperation = "source-over";
+  const floor = context.createLinearGradient(0, height * .75, 0, height);
+  floor.addColorStop(0, "#11151400");
+  floor.addColorStop(1, "#080b0de8");
+  context.fillStyle = floor;
+  context.fillRect(0, height * .75, width, height * .25);
+  return picture.toDataURL("image/jpeg", .91);
+}
+
+function buildDemo() {
+  let nextId = 100;
+  const id = () => nextId++;
+  const parameter = (valuetype, value, extra = {}) => ({ id: id(), valuetype, value, initialValue: value, ...extra });
+  const range = (value, min, max, multiplier = 1, suffix = "") =>
+    parameter("ParamRange", value, { min, max, view: { multiplier, suffix } });
+  const string = value => parameter("ParamString", value);
+  const toggle = value => parameter("ParamBoolean", value);
+  const option = (options, index) => parameter("ParamChoice", options[index], { options, index, initialIndex: index });
+  const transform = () => ({
+    id: id(), name: "Transform", display_name: "Transform",
+    params: {
+      positionX: range(0, -2560, 2560, 1, "px"), positionY: range(0, -768, 768, 1, "px"),
+      scale: range(1, 0, 4, 100, "%"), rotation: range(0, -180, 180, 1, "°")
+    }
+  });
+  const glow = () => ({
+    id: id(), name: "Glow", display_name: "Glow", bypassed: toggle(false),
+    params: { intensity: range(.26, 0, 1, 100, "%"), radius: range(12, 0, 80) }
+  });
+  const transport = () => ({
+    position: range(0, 0, 1, 100, "%"),
+    controls: { speed: range(1, .05, 4, 100, "%"), playmode: option(["Loop", "Play Once", "Bounce"], 0) }
+  });
+  const states = ["Empty", "Disconnected", "Previewing", "Connected", "Connected & previewing"];
+  const clip = (entry, active) => {
+    if (!entry) return { id: id(), name: string(""), connected: option(states, 0), thumbnail: { is_default: true } };
+    const [name, look] = entry;
+    return {
+      id: id(), name: string(name), look, connected: option(states, active ? 3 : 1), transport: transport(),
+      video: {
+        opacity: range(1, 0, 1, 100, "%"), effects: [transform(), glow()],
+        sourceparams: look === "haze"
+          ? { lines: parameter("ParamText", name === "Часы" ? "19:00" : "05:00"), color: parameter("ParamColor", "#f3be6c") }
+          : null
+      }
+    };
+  };
+  const layer = (title, opacity, active, entries) => ({
+    id: id(), name: string(title), master: range(opacity, 0, 1, 100, "%"), bypassed: toggle(false),
+    transition: { duration: range(.5, 0, 10, 1, "с") },
+    solo: toggle(false), ignorecolumntrigger: toggle(false), video: { opacity: range(1, 0, 1, 100, "%"), effects: [transform()] },
+    clips: entries.map((entry, index) => clip(entry, index === active))
+  });
+  return {
+    name: string("Сцена · 2560 × 768"), decks: [],
+    columns: ["Вход", "Открытие", "Номер", "Антракт", "Финал", "Резерв"].map((name, index) =>
+      ({ id: id(), name: string(name), connected: toggle(index === 1) })),
+    layers: [
+      layer("Фон", 1, 1, [["Лес", "forest"], ["Северное сияние", "aurora"], ["Глубокий синий", "cobalt"], ["Дымка", "haze"], ["Сумерки", "ultraviolet"], null]),
+      layer("Движение", .72, -1, [["Мягкий свет", "haze"], ["Медные лучи", "amber"], ["Красный акцент", "scarlet"], null, ["Световая волна", "cobalt"], null]),
+      layer("Акценты", .58, -1, [null, ["Световой импульс", "cobalt"], ["Фиолетовый свет", "ultraviolet"], null, ["Янтарные лучи", "amber"], ["Красный свет", "scarlet"]]),
+      layer("Часы / таймер", 1, -1, [["Часы", "haze"], null, null, ["Таймер 5 мин", "haze"], null, null])
+    ]
+  };
+}
+
+function startDemo() {
+  resetSession("demo");
+  const mix = buildDemo();
+  session.online = true;
+  showStatus("demo", "Демо");
+  byId("refresh").disabled = false;
+  const layer = mix.layers[2];
+  session.selection = { type: "clip", layer: layer.id, clip: layer.clips[4].id };
+  acceptComposition(mix);
+  configureMonitors([
+    { id: -1, name: "Композиция" },
+    ...mix.layers.map(item => ({ id: item.id, name: nameOf(item) }))
+  ]);
+}
+
+function connectDemo(layer, next) {
+  for (const clip of layer.clips) {
+    if (isLoaded(clip)) applyParameter(clip.connected.id, clip === next ? 3 : 1);
+  }
+  if (!session.paused) paintDemoMonitor();
+}
+
+function paintDemoMonitor() {
+  if (session.mode !== "demo" || session.paused) return;
+  const mixLayers = layersOf(session.mix);
+  const solo = mixLayers.some(layer => layer.solo.value);
+  const selectedLayers = session.monitorId === -1
+    ? mixLayers.filter(layer => (!solo || layer.solo.value) && !layer.bypassed.value && layer.master.value > 0)
+    : mixLayers.filter(layer => layer.id === session.monitorId && !layer.bypassed.value);
+  const active = selectedLayers.slice().reverse().flatMap(layer => layer.clips).find(clip => isOnAir(clip.connected));
+  if (!active) {
+    clearFrame("На выбранном выходе нет активного клипа");
+    return;
+  }
+  const cacheKey = "monitor-" + active.look;
+  if (!thumbnailCache.has(cacheKey)) thumbnailCache.set(cacheKey, renderLook(active.look, 1024, 576));
+  showFrame(thumbnailCache.get(cacheKey), nameOf(active) + " · демо", true);
+}
+
+byId("cue-image").addEventListener("load", () => {
+  byId("cue-image").hidden = false;
+  byId("cue-empty").hidden = true;
+});
+byId("cue-image").addEventListener("error", () => {
+  byId("cue-image").hidden = true;
+  byId("cue-empty").hidden = false;
+  byId("cue-empty").textContent = "Миниатюра недоступна";
+  byId("cue-signal").hidden = true;
+});
+byId("clip-tab").addEventListener("click", () => {
+  const layer = findLayer(session.selection.layer);
+  const clip = clipsOf(layer).find(item => keyOf(item.id) === keyOf(session.selection.clip))
+    || clipsOf(layer).find(item => isOnAir(item.connected)) || clipsOf(layer).find(isLoaded);
+  if (clip) choose("clip", layer.id, clip.id);
+});
+byId("layer-tab").addEventListener("click", () => choose("layer", session.selection.layer));
+byId("parameter-filter").addEventListener("input", filterParameters);
+byId("refresh").addEventListener("click", () => {
+  if (session.mode === "live") loadLive(session.epoch, true);
+  else { paintGridIfChanged(); renderInspector(); paintDemoMonitor(); }
+});
+byId("monitor-select").addEventListener("change", event => {
+  session.monitorId = session.monitors.find(monitor => keyOf(monitor.id) === event.target.value)?.id ?? null;
+  session.paused = false;
+  pressed(byId("monitor-pause"), false);
+  byId("monitor-pause").textContent = "Стоп-кадр";
+  clearFrame();
+  scheduleFrame();
+});
+byId("monitor-pause").addEventListener("click", event => {
+  session.paused = !session.paused;
+  pressed(event.currentTarget, session.paused);
+  event.currentTarget.textContent = session.paused ? "Продолжить" : "Стоп-кадр";
+  if (session.paused) {
+    latestFrame++;
+    clearTimeout(frameTimer);
+    byId("monitor-signal").classList.add("still");
+    if (!byId("program-image").hidden) byId("monitor-caption").textContent += " · стоп-кадр";
+  } else scheduleFrame();
+});
+byId("decks").addEventListener("change", async event => {
+  const deck = session.mix?.decks?.find(item => keyOf(item.id) === event.target.value);
+  if (!deck || session.mode !== "live") return;
+  if (await action(pathFor("decks", deck.id) + "/select", "Дека не выбрана")) {
+    session.detail = null;
+    session.selection = { type: "clip", layer: null, clip: null };
+    byId("matrix-scroll").scrollTo(0, 0);
+  }
+  loadLive(session.epoch, true);
+});
+byId("demo-button").addEventListener("click", () => {
+  if (session.mode !== "demo") startDemo();
+});
+byId("connection-button").addEventListener("click", () => {
+  byId("server-address").value = session.server;
+  byId("connection-dialog").showModal();
+  byId("server-address").focus();
+});
+byId("cancel-connection").addEventListener("click", () => byId("connection-dialog").close());
+byId("connection-form").addEventListener("submit", event => {
+  event.preventDefault();
+  try {
+    const address = serverFrom(byId("server-address").value.trim());
+    byId("connection-dialog").close();
+    startLive(address, true);
+  } catch (error) {
+    toast(error.message, true);
+  }
+});
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) clearTimeout(frameTimer);
+  else scheduleFrame();
+});
+// No network traffic until the operator explicitly connects.
+startDemo();
+</script>
+</body>
+</html>
